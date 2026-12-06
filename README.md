@@ -12,12 +12,36 @@ Clone this repository, then copy the extensions into Pi's global extensions dire
 git clone https://github.com/immunochomik/pi-extensions.git
 cd pi-extensions
 mkdir -p ~/.pi/agent/extensions
-cp subagent.ts wait.ts ~/.pi/agent/extensions/
+cp subagent.ts wait.ts costs.ts ~/.pi/agent/extensions/
 ```
 
-Back up any existing files with the same names before copying. Start a new Pi session to load the extensions.
+Back up any existing files with the same names before copying. Start a new Pi session or run `/reload` to load the extensions.
 
 ## Extensions
+
+### `costs.ts`
+
+Records estimated model costs across Pi sessions and parallel subagents. Each completed assistant response is saved as an individual JSON record under `~/.pi/agent/costs/YYYY-MM-DD/`. Daily totals include input, output, and cache costs reported by Pi. Days follow the recording process's local timezone.
+
+| Command | Purpose |
+| --- | --- |
+| `/costs` | Show today's total and breakdown by provider/model. |
+| `/costs YYYY-MM-DD` | Show a specific day's total and model breakdown. |
+| `/costs all` | Show daily totals across all recorded days. |
+
+Records contain timestamps, provider/model names, token usage, and estimated costs in USD. Prompts, response text, and credentials are not saved. Files are created with owner-only permissions. Atomic file creation prevents partial records and duplicate writes when several Pi processes run together. Repeated identical response events do not increase totals, and resuming a session does not import its old messages.
+
+Compaction and branch-summary costs are also recorded when Pi supplies usage. Because these events do not identify the model, they appear under `unattributed/compaction` and `unattributed/branch-summary`. Aborted or failed assistant responses are counted when Pi reports usage for them.
+
+Tracking starts when the extension is loaded; existing session history is not imported. Subagents must load this extension too (the global installation above does this for the included `subagent.ts`). Costs are estimates based on Pi's configured prices, not a billing statement. Zero costs can mean free usage or missing model pricing. Calls made outside these response/summary events, such as cache warming or nested calls made privately by another extension, are not included.
+
+Set `PI_COSTS_DIR` to override the storage directory. If using the included subagent extension, add `PI_COSTS_DIR` to its `ALLOWED_ENV` list to forward a custom directory to child processes; the default directory already works across processes.
+
+Run the cost-tracker tests with Node.js 22.19 or newer:
+
+```sh
+node --test costs.test.mjs
+```
 
 ### `subagent.ts`
 
