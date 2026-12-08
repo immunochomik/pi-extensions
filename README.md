@@ -12,7 +12,7 @@ Clone this repository, then copy the extensions into Pi's global extensions dire
 git clone https://github.com/immunochomik/pi-extensions.git
 cd pi-extensions
 mkdir -p ~/.pi/agent/extensions
-cp subagent.ts wait.ts costs.ts ~/.pi/agent/extensions/
+cp subagent.ts wait.ts costs.ts exit-word.ts ~/.pi/agent/extensions/
 ```
 
 Back up any existing files with the same names before copying. Start a new Pi session or run `/reload` to load the extensions.
@@ -29,7 +29,9 @@ Records estimated model costs across Pi sessions and parallel subagents. Each co
 | `/costs YYYY-MM-DD` | Show a specific day's total and model breakdown. |
 | `/costs all` | Show daily totals across all recorded days. |
 
-Records contain timestamps, provider/model names, token usage, and estimated costs in USD. Prompts, response text, and credentials are not saved. Files are created with owner-only permissions. Atomic file creation prevents partial records and duplicate writes when several Pi processes run together. Repeated identical response events do not increase totals, and resuming a session does not import its old messages.
+Reports include repository totals, daily session totals with direct and subagent spend, and month-to-date costs. Subagents are grouped under their parent session. Older records remain readable and appear as untracked.
+
+Records contain timestamps, provider/model names, token usage, estimated costs in USD, session IDs, working directories, and repository paths. Prompts, response text, and credentials are not saved. Files are created with owner-only permissions. Atomic file creation prevents partial records and duplicate writes when several Pi processes run together. Repeated identical response events do not increase totals, and resuming a session does not import its old messages.
 
 Compaction and branch-summary costs are also recorded when Pi supplies usage. Because these events do not identify the model, they appear under `unattributed/compaction` and `unattributed/branch-summary`. Aborted or failed assistant responses are counted when Pi reports usage for them.
 
@@ -64,8 +66,13 @@ The default model is `sonnet`. Model aliases are configured in the `MODELS` cons
 | --- | --- |
 | `sonnet` | `eu.anthropic.claude-sonnet-5-5` |
 | `opus` | `eu.anthropic.claude-opus-5-5` |
+| `haiku` | `eu.anthropic.claude-haiku-5-5` |
 
 Adjust these IDs to match the models available in your Pi setup. Subagents use locally configured extensions and MCP tools. The extension forwards only `PATH`, `HOME`, `AWS_BEARER_TOKEN_BEDROCK`, `AWS_REGION`, `DD_API_KEY`, `DD_APP_KEY`, and `DD_SITE` from the parent environment; configure these as needed for your setup. Credential values are not stored in this repository.
+
+### `exit-word.ts`
+
+Typing `exit` closes Pi without sending the word to the model. Matching ignores case and surrounding whitespace. Inputs sent by extensions are left alone.
 
 ### `wait.ts`
 

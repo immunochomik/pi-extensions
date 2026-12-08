@@ -5,6 +5,7 @@ import { spawn } from "node:child_process";
 const MODELS = {
   sonnet: "eu.anthropic.claude-sonnet-5-5",
   opus: "eu.anthropic.claude-opus-5-5",
+  haiku: "eu.anthropic.claude-haiku-5-5",
 };
 
 const ALLOWED_ENV = [
@@ -22,9 +23,11 @@ type AgentTask = {
   model?: keyof typeof MODELS;
 };
 
-function subagentEnv(): NodeJS.ProcessEnv {
+function subagentEnv(parentSessionId: string): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {
     PI_SUBAGENT: "1",
+    // Lets the costs extension attribute subagent spend to the parent session.
+    PI_PARENT_SESSION_ID: parentSessionId,
   };
 
   for (const key of ALLOWED_ENV) {
@@ -39,6 +42,7 @@ function subagentEnv(): NodeJS.ProcessEnv {
 async function runAgent(
   task: AgentTask,
   cwd: string,
+  parentSessionId: string,
   signal?: AbortSignal,
 ): Promise<string> {
   const model = MODELS[task.model ?? "sonnet"];
@@ -55,7 +59,7 @@ async function runAgent(
     const child = spawn("pi", args, {
       cwd,
       signal,
-      env: subagentEnv(),
+      env: subagentEnv(parentSessionId),
       stdio: ["ignore", "pipe", "pipe"],
     });
 
@@ -102,7 +106,7 @@ export default function (pi: ExtensionAPI) {
     description:
       "Delegate tasks to independent AI agents with separate context windows. " +
       "Supports up to five parallel agents. " +
-      "Use Sonnet for routine tasks and Opus for complex reasoning. " +
+      "Use Haiku for simple/fast tasks, Sonnet for routine tasks and Opus for complex reasoning. " +
       "Subagents have access to the repository, installed extensions " +
       "and configured MCP tools, including GitLab and Datadog. " +
       "Provide each subagent with a self-contained task description, " +
@@ -120,6 +124,7 @@ export default function (pi: ExtensionAPI) {
               [
                 Type.Literal("sonnet"),
                 Type.Literal("opus"),
+                Type.Literal("haiku"),
               ],
               {
                 description: "Model to use. Defaults to sonnet.",
@@ -137,7 +142,7 @@ export default function (pi: ExtensionAPI) {
     async execute(_id, params, signal, _onUpdate, ctx) {
       const results = await Promise.allSettled(
         params.tasks.map(task =>
-          runAgent(task, ctx.cwd, signal)
+          runAgent(task, ctx.cwd, ctx.sessionManager.getSessionId(), signal)
         )
       );
 

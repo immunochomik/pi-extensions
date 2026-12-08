@@ -12,7 +12,7 @@ function setup(root) {
   const commands = new Map();
   const messages = [];
   const warnings = [];
-  const ctx = { hasUI: true, ui: { notify: (...args) => warnings.push(args) } };
+  const ctx = { cwd: process.cwd(), sessionManager: { getSessionId: () => "test-session" }, hasUI: true, ui: { notify: (...args) => warnings.push(args) } };
   costs({ on: (name, handler) => events.set(name, handler),
     registerCommand: (name, command) => commands.set(name, command),
     sendMessage: (message, options) => messages.push({ message, options }) });
@@ -46,6 +46,8 @@ test("persists usage, deduplicates across extension reloads, and reports without
   const raw = readFileSync(join(root, "2026-12-06", files[0]), "utf8");
   assert.equal(raw.includes("PRIVATE RESPONSE"), false);
   assert.deepEqual(JSON.parse(raw).usage, usage);
+  assert.equal(JSON.parse(raw).sessionId, "test-session");
+  assert.equal(JSON.parse(raw).cwd, process.cwd());
   await app.commands.get("costs").handler("2026-12-06", app.ctx);
   assert.match(app.messages[0].message.content, /test\/model-a.*\$0\.037000.*190.*1/);
   assert.equal(app.messages[0].options.triggerTurn, false);
@@ -95,8 +97,8 @@ test("concurrent processes record every response once, including shared response
     let onMessage;
     costs({on:(name, fn)=>{if(name==='message_end')onMessage=fn}, registerCommand:()=>{}});
     const shared = ${JSON.stringify(message)};
-    await onMessage({message:shared}, {hasUI:false});
-    await onMessage({message:{...shared,responseId:process.argv[1]}}, {hasUI:false});
+    await onMessage({message:shared}, {hasUI:false,cwd:process.cwd()});
+    await onMessage({message:{...shared,responseId:process.argv[1]}}, {hasUI:false,cwd:process.cwd()});
   `;
   await Promise.all(Array.from({ length: 8 }, (_, i) => new Promise((resolve, reject) => {
     const child = spawn(process.execPath, ["--input-type=module", "-e", script, `response-${i}`],
@@ -108,7 +110,7 @@ test("concurrent processes record every response once, including shared response
   })));
   const files = readdirSync(join(root, "2026-12-06"));
   assert.equal(files.length, 9);
-  for (const file of files) assert.equal(JSON.parse(readFileSync(join(root, "2026-12-06", file))).version, 1);
+  for (const file of files) assert.equal(JSON.parse(readFileSync(join(root, "2026-12-06", file))).version, 2);
 });
 
 test("storage errors warn without failing the assistant turn", async t => {
@@ -118,4 +120,30 @@ test("storage errors warn without failing the assistant turn", async t => {
   const app = setup(blocked);
   await app.events.get("message_end")({ message }, app.ctx);
   assert.match(app.warnings[0][0], /Cost tracking failed/);
+});
+
+
+test("attributes subagent spend to its parent and includes it in month totals", async t => {
+  const root = temporary(t);
+  const app = setup(root);
+  await app.events.get("message_end")({ message }, app.ctx);
+  const previousSubagent = process.env.PI_SUBAGENT;
+  const previousParent = process.env.PI_PARENT_SESSION_ID;
+  try {
+    process.env.PI_SUBAGENT = "1";
+    process.env.PI_PARENT_SESSION_ID = "test-session";
+    await app.events.get("message_end")({ message: { ...message, responseId: "child" } },
+      { ...app.ctx, sessionManager: { getSessionId: () => "child-session" } });
+  } finally {
+    if (previousSubagent === undefined) delete process.env.PI_SUBAGENT;
+    else process.env.PI_SUBAGENT = previousSubagent;
+    if (previousParent === undefined) delete process.env.PI_PARENT_SESSION_ID;
+    else process.env.PI_PARENT_SESSION_ID = previousParent;
+  }
+  await app.commands.get("costs").handler("2026-12-06", app.ctx);
+  const report = app.messages[0].message.content;
+  assert.match(report, /### By repo/);
+  assert.match(report, /session \(current\).*\$0\.0370 \(1\).*\$0\.0370 \(1\).*1.*\$0\.0740/);
+  assert.match(report, /Month-to-date.*\$0\.074000/);
+  assert.deepEqual(app.warnings, []);
 });
