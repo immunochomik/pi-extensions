@@ -2,6 +2,8 @@
 
 My personal extensions for the Pi coding agent. The TypeScript files are copied from my local `~/.pi/agent/extensions` setup.
 
+Current version: **0.2.0**. See [CHANGELOG.md](CHANGELOG.md) for release notes and [VERSION](VERSION) for the version number.
+
 ## Installation
 
 Requires Pi (`@earendil-works/pi-coding-agent`) installed with the `pi` command available on your `PATH`.
@@ -49,6 +51,16 @@ node --test costs.test.mjs
 
 Adds a `subagent` tool that runs one to five independent Pi agents in parallel, in the current working directory. Each agent receives a self-contained task and returns its output or an error. Child agents run without session persistence and cannot spawn further subagents through this extension.
 
+Jobs run in the background by default: the tool returns a job ID immediately, and a `subagent-result` follow-up message delivers the combined results and starts a new agent turn when every task finishes. Continue independent work or end the turn while waiting; avoid editing files a running subagent may be changing. Set `background: false` to wait for results within the tool call. Use the optional `then` field to include an instruction in the completion message.
+
+The status bar shows the number of running background subagents. Jobs are cancelled when the session shuts down.
+
+| Tool or command | Purpose |
+| --- | --- |
+| `subagent_list` / `/subagents` | List active jobs, progress, elapsed time, and task summaries. |
+| `subagent_cancel` | Cancel a job with `{"id":1}`, or all jobs with `{"all":true}`. |
+| `/subagent-cancel <id\|all>` | Cancel one job or all jobs interactively. |
+
 Example tool arguments:
 
 ```json
@@ -56,7 +68,8 @@ Example tool arguments:
   "tasks": [
     { "task": "Review the authentication code for bugs", "model": "opus" },
     { "task": "Summarize the test coverage", "model": "sonnet" }
-  ]
+  ],
+  "then": "Review the findings and address any confirmed issues."
 }
 ```
 
