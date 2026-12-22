@@ -15,6 +15,7 @@ git clone https://github.com/immunochomik/pi-extensions.git
 cd pi-extensions
 mkdir -p ~/.pi/agent/extensions
 cp subagent.ts wait.ts costs.ts exit-word.ts ~/.pi/agent/extensions/
+cp -r lib ~/.pi/agent/extensions/
 ```
 
 Back up any existing files with the same names before copying. Start a new Pi session or run `/reload` to load the extensions.
@@ -29,7 +30,7 @@ Reads the Bedrock bearer token from `~/work/token` into `AWS_BEARER_TOKEN_BEDROC
 
 ### `env-guard.ts`
 
-Hides `GITLAB_TOKEN`, `GITLAB_USER_TOKEN`, and `VAULT_TOKEN` from the agent so it uses the MCP servers instead of calling APIs with `curl`. Overrides the built-in `bash` tool to remove these variables from its environment, and blocks any tool call that mentions their names. Pi's own environment is unchanged, so MCP servers still receive the tokens. Edit `HIDDEN` to change the list.
+Hides `GITLAB_TOKEN`, `GITLAB_USER_TOKEN`, and `VAULT_TOKEN` from the agent so it uses the MCP servers instead of calling APIs with `curl`. Overrides the built-in `bash` tool to remove these variables from its environment, and blocks any tool call that mentions their names. Pi's own environment is unchanged, so MCP servers still receive the tokens. `wait.ts` removes the same variables from `wait_for` commands. Both read the list from `lib/hidden-env.ts`; edit `HIDDEN_ENV` there.
 
 ### `mcp-tool-dedup.ts`
 

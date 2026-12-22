@@ -8,8 +8,7 @@
  */
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { createBashTool } from "@earendil-works/pi-coding-agent";
-
-const HIDDEN = ["GITLAB_TOKEN", "GITLAB_USER_TOKEN", "VAULT_TOKEN"];
+import { HIDDEN_ENV as HIDDEN } from "./lib/hidden-env.ts";
 
 // Let the extension itself be edited without tripping the block
 const SELF = /\.pi\/agent\/extensions\/env-guard|pi-extensions\/env-guard/;

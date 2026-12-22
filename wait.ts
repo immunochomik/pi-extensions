@@ -2,6 +2,7 @@ import { defineTool, type ExtensionAPI, type ExtensionContext } from "@earendil-
 import { Type } from "typebox";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+import { HIDDEN_ENV } from "./lib/hidden-env.ts";
 
 /**
  * Background waits that don't block the conversation.
@@ -133,11 +134,15 @@ export default function (pi: ExtensionAPI) {
 							let ok = true;
 							if (p.file) ok = existsSync(resolve(cwd, p.file.replace(/^@/, "")));
 							if (ok && p.command) {
-								const r = await pi.exec("bash", ["-c", p.command], {
-									signal,
-									cwd,
-									timeout: Math.max(interval * 3, 30_000),
-								});
+								const r = await pi.exec(
+									"env",
+									[...HIDDEN_ENV.flatMap((k) => ["-u", k]), "bash", "-c", p.command],
+									{
+										signal,
+										cwd,
+										timeout: Math.max(interval * 3, 30_000),
+									},
+								);
 								last = (r.stdout + r.stderr).slice(-2000);
 								ok = r.code === 0 && (!re || re.test(r.stdout));
 							}

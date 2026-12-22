@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Move the hidden variable list to `lib/hidden-env.ts`, shared by `env-guard.ts` and `wait.ts`.
+- Remove `GITLAB_TOKEN`, `GITLAB_USER_TOKEN`, and `VAULT_TOKEN` from the environment of `wait_for` commands.
 - Add `env-guard.ts` to hide `GITLAB_TOKEN`, `GITLAB_USER_TOKEN`, and `VAULT_TOKEN` from the agent's shell and block tool calls that mention them.
 
 ## 0.3.0 — 2026-12-22
