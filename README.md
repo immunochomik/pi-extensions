@@ -19,13 +19,17 @@ cp subagent.ts wait.ts costs.ts exit-word.ts ~/.pi/agent/extensions/
 
 Back up any existing files with the same names before copying. Start a new Pi session or run `/reload` to load the extensions.
 
-Copy `aws-env.ts`, `mcp-tool-dedup.ts`, and `secret-guard.ts` individually if their settings match your setup. Their configuration is described below.
+Copy `aws-env.ts`, `env-guard.ts`, `mcp-tool-dedup.ts`, and `secret-guard.ts` individually if their settings match your setup. Their configuration is described below.
 
 ## Extensions
 
 ### `aws-env.ts`
 
 Reads the Bedrock bearer token from `~/work/token` into `AWS_BEARER_TOKEN_BEDROCK` and sets `AWS_REGION` to `eu-north-1`. The token file must be readable when Pi loads the extension.
+
+### `env-guard.ts`
+
+Hides `GITLAB_TOKEN`, `GITLAB_USER_TOKEN`, and `VAULT_TOKEN` from the agent so it uses the MCP servers instead of calling APIs with `curl`. Overrides the built-in `bash` tool to remove these variables from its environment, and blocks any tool call that mentions their names. Pi's own environment is unchanged, so MCP servers still receive the tokens. Edit `HIDDEN` to change the list.
 
 ### `mcp-tool-dedup.ts`
 

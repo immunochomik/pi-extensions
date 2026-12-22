@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Add `env-guard.ts` to hide `GITLAB_TOKEN`, `GITLAB_USER_TOKEN`, and `VAULT_TOKEN` from the agent's shell and block tool calls that mention them.
+
 ## 0.3.0 — 2026-12-22
 
 - Add `aws-env.ts` to load a local AWS Bedrock bearer token and set the AWS region.
