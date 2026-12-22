@@ -29,7 +29,7 @@ Reads the Bedrock bearer token from `~/work/token` into `AWS_BEARER_TOKEN_BEDROC
 
 ### `mcp-tool-dedup.ts`
 
-Deduplicates selected tools from `gitlab-mr-author`, `gitlab-code-review`, and `gitlab-ci-debug`, in that priority order. Tools are matched by their unprefixed name and serialized parameter schema. Requires `pi-mcp-adapter` with `directTools` enabled for those servers and `toolPrefix` set to `server`. Edit `GROUPS` to use a different set of server names.
+Deduplicates selected tools from `gitlab-mr-author`, `gitlab-code-review`, and `gitlab-ci-debug`, in that priority order. Tools are matched by their unprefixed name and serialized parameter schema. Uses Pi's built-in MCP support and requires `"exposure": "direct"` for those servers in `~/.pi/agent/mcp.json`. Dropped copies stay callable from codemode. Edit `GROUPS` to use a different set of server names.
 
 ### `secret-guard.ts`
 
