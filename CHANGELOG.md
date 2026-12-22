@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0 — 2026-12-22
+
+- Add `aws-env.ts` to load a local AWS Bedrock bearer token and set the AWS region.
+- Add `mcp-tool-dedup.ts` to keep one copy of each matching direct tool across the configured MCP servers.
+- Add `secret-guard.ts` to block tool calls that reference configured licence files and redact JWT-shaped strings from prompts, tool output, and model context.
+
 ## 0.2.0 — 2026-12-10
 
 - Sync `subagent.ts` from the local Pi extensions directory.

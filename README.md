@@ -2,13 +2,13 @@
 
 My personal extensions for the Pi coding agent. The TypeScript files are copied from my local `~/.pi/agent/extensions` setup.
 
-Current version: **0.2.0**. See [CHANGELOG.md](CHANGELOG.md) for release notes and [VERSION](VERSION) for the version number.
+Current version: **0.3.0**. See [CHANGELOG.md](CHANGELOG.md) for release notes and [VERSION](VERSION) for the version number.
 
 ## Installation
 
 Requires Pi (`@earendil-works/pi-coding-agent`) installed with the `pi` command available on your `PATH`.
 
-Clone this repository, then copy the extensions into Pi's global extensions directory:
+Clone this repository, then copy the general-purpose extensions into Pi's global extensions directory:
 
 ```sh
 git clone https://github.com/immunochomik/pi-extensions.git
@@ -19,7 +19,21 @@ cp subagent.ts wait.ts costs.ts exit-word.ts ~/.pi/agent/extensions/
 
 Back up any existing files with the same names before copying. Start a new Pi session or run `/reload` to load the extensions.
 
+Copy `aws-env.ts`, `mcp-tool-dedup.ts`, and `secret-guard.ts` individually if their settings match your setup. Their configuration is described below.
+
 ## Extensions
+
+### `aws-env.ts`
+
+Reads the Bedrock bearer token from `~/work/token` into `AWS_BEARER_TOKEN_BEDROCK` and sets `AWS_REGION` to `eu-north-1`. The token file must be readable when Pi loads the extension.
+
+### `mcp-tool-dedup.ts`
+
+Deduplicates selected tools from `gitlab-mr-author`, `gitlab-code-review`, and `gitlab-ci-debug`, in that priority order. Tools are matched by their unprefixed name and serialized parameter schema. Requires `pi-mcp-adapter` with `directTools` enabled for those servers and `toolPrefix` set to `server`. Edit `GROUPS` to use a different set of server names.
+
+### `secret-guard.ts`
+
+Blocks tool calls whose inputs reference the licence-file patterns configured in `BLOCKED`. Replaces JWT-shaped strings with `<REDACTED_JWT>` in prompts, tool results, and the context sent to the model. Matching operates on plain text and skips image blocks.
 
 ### `costs.ts`
 
